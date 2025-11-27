@@ -1,70 +1,95 @@
 package ws.beauty.salon.service;
-
 import jakarta.persistence.EntityNotFoundException;
-import ws.beauty.salon.dto.ClientRequest;
-import ws.beauty.salon.dto.ClientResponse;
-import ws.beauty.salon.mapper.ClientMapper;
-import ws.beauty.salon.repository.ClientRepository;
-import ws.beauty.salon.model.Client;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import ws.beauty.salon.dto.ClientRequest;
+import ws.beauty.salon.dto.ClientResponse;
+import ws.beauty.salon.model.Client;
+import ws.beauty.salon.repository.ClientRepository;
+
+import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.data.domain.Page;
-@SuppressWarnings("null")
+
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ClientServiceImpl implements ClientService {
 
     private final ClientRepository repository;
 
-    // 🔹 Obtener todos los clientes
     @Override
     public List<ClientResponse> findAll() {
-        return repository.findAll().stream()
-                .map(ClientMapper::toResponse)
+        return repository.findAll()
+                .stream()
+                .map(this::toResponse)
                 .toList();
     }
 
-    // 🔹 Obtener todos los clientes con paginación
     @Override
     public List<ClientResponse> findAll(int page, int pageSize) {
         PageRequest pageReq = PageRequest.of(page, pageSize);
-        Page<Client> clients = repository.findAll(pageReq);
-        return clients.getContent().stream()
-                .map(ClientMapper::toResponse)
+        Page<Client> pageData = repository.findAll(pageReq);
+        return pageData.getContent()
+                .stream()
+                .map(this::toResponse)
                 .toList();
     }
 
-    // 🔹 Obtener cliente por su ID
     @Override
     public ClientResponse findById(Integer id) {
-        Client client = repository.findById(id)
+        Client entity = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Client not found with ID: " + id));
-        return ClientMapper.toResponse(client);
+        return toResponse(entity);
     }
 
-    // 🔹 Crear un nuevo cliente
     @Override
     public ClientResponse create(ClientRequest request) {
-        Client entity = ClientMapper.toEntity(request);
+        Client entity = new Client();
+        entity.setFirstName(request.getFirstName());
+        entity.setLastName(request.getLastName());
+        entity.setEmail(request.getEmail());
+        entity.setPhone(request.getPhone());
+        entity.setPreferences(request.getPreferences());
+        entity.setSatisfactionHistory(request.getSatisfactionHistory());
+        // registrationDate lo maneja la DB
+
         Client saved = repository.save(entity);
-        return ClientMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
-    // 🔹 Actualizar cliente existente
     @Override
     public ClientResponse update(Integer id, ClientRequest request) {
         Client existing = repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Client not found with ID: " + id));
 
-        ClientMapper.copyToEntity(request, existing);
+        if (request.getFirstName() != null) {
+            existing.setFirstName(request.getFirstName());
+        }
+        if (request.getLastName() != null) {
+            existing.setLastName(request.getLastName());
+        }
+        if (request.getEmail() != null) {
+            existing.setEmail(request.getEmail());
+        }
+        if (request.getPhone() != null) {
+            existing.setPhone(request.getPhone());
+        }
+        if (request.getPreferences() != null) {
+            existing.setPreferences(request.getPreferences());
+        }
+        if (request.getSatisfactionHistory() != null) {
+            existing.setSatisfactionHistory(request.getSatisfactionHistory());
+        }
+
         Client updated = repository.save(existing);
-        return ClientMapper.toResponse(updated);
+        return toResponse(updated);
     }
 
-    // 🔹 Eliminar cliente
     @Override
     public void delete(Integer id) {
         if (!repository.existsById(id)) {
@@ -73,21 +98,40 @@ public class ClientServiceImpl implements ClientService {
         repository.deleteById(id);
     }
 
-    // 🔹 Buscar clientes por nombre
     @Override
-    public List<ClientResponse> findByName(String name) {
-        return repository.findByNameIgnoreCase(name).stream()
-                .map(ClientMapper::toResponse)
+    public ClientResponse findByEmail(String email) {
+        Client entity = repository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException("Client not found with email: " + email));
+        return toResponse(entity);
+    }
+
+    @Override
+    public List<ClientResponse> searchByName(String keyword) {
+        return repository.searchByName(keyword)
+                .stream()
+                .map(this::toResponse)
                 .toList();
     }
 
-    // 🔹 Buscar cliente por correo
     @Override
-    public ClientResponse findByEmail(String email) {
-        Client client = repository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new EntityNotFoundException("Client not found with email: " + email));
-        return ClientMapper.toResponse(client);
+    public List<ClientResponse> findByRegistrationDateRange(LocalDateTime start, LocalDateTime end) {
+        return repository.findByRegistrationDateRange(start, end)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    
+    // ----- Mapper simple -----
+    private ClientResponse toResponse(Client c) {
+        return ClientResponse.builder()
+                .id(c.getId())
+                .firstName(c.getFirstName())
+                .lastName(c.getLastName())
+                .email(c.getEmail())
+                .phone(c.getPhone())
+                .registrationDate(c.getRegistrationDate())
+                .preferences(c.getPreferences())
+                .satisfactionHistory(c.getSatisfactionHistory())
+                .build();
+    }
 }

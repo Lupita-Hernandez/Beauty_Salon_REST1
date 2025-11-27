@@ -1,53 +1,29 @@
 package ws.beauty.salon.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Service;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+
 import jakarta.transaction.Transactional;
-import ws.beauty.salon.repository.AppointmentRepository;
-import ws.beauty.salon.model.Appointment;
-@SuppressWarnings("null")
+import ws.beauty.salon.dto.AppointmentRequest;
+import ws.beauty.salon.dto.AppointmentResponse;
+
 @Service
 @Transactional
-public class AppointmentService {
+public interface AppointmentService {
 
-    @Autowired
-    private AppointmentRepository repository;
+    List<AppointmentResponse> findAll();
+    List<AppointmentResponse> findAll(int page, int pageSize);
 
-    public List<Appointment> getAll() {
-        return repository.findAll();
-    }
+    AppointmentResponse findById(Integer id);
 
-    public List<Appointment> getAll(int page, int pageSize) {
-        PageRequest pageReq = PageRequest.of(page, pageSize);
-        Page<Appointment> appointments = repository.findAll(pageReq);
-        return appointments.getContent();
-    }
+    AppointmentResponse create(AppointmentRequest request);
+    AppointmentResponse update(Integer id, AppointmentRequest request);
+    void delete(Integer id);
 
-    public List<Appointment> getAllOrderByDate() {
-        return repository.findAll(Sort.by("appointmentDateTime"));
-    }
-
-    public Appointment save(Appointment appointment) {
-        return repository.save(appointment);
-    }
-
-    public Appointment getById(Integer idAppointment) {
-        return repository.findById(idAppointment).orElse(null);
-    }
-
-    public void delete(Integer idAppointment) {
-        repository.deleteById(idAppointment);
-    }
-
-    public List<Appointment> getByStatus(String status) {
-        return repository.findByStatus(status);
-    }
-
-    public List<Appointment> getByClient(Integer clientId) {
-        return repository.findByClient(clientId);
-    }
+    List<AppointmentResponse> findByClientId(Integer idClient);
+    List<AppointmentResponse> findByStylistId(Integer idStylist);
+    List<AppointmentResponse> findByStatus(String status);
+    List<AppointmentResponse> findByDateRange(LocalDateTime start, LocalDateTime end);
 }

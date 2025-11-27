@@ -1,14 +1,14 @@
 package ws.beauty.salon.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
-
 @Data
-public class ClientRequest{
+public class ClientRequest {
+
     @NotBlank(message = "First name is required")
     @JsonProperty("first_name")
     private String firstName;
@@ -18,7 +18,7 @@ public class ClientRequest{
     private String lastName;
 
     @NotBlank(message = "Email is required")
-    @Email(message = "Invalid email format")
+    @Email(message = "Email must be valid")
     @JsonProperty("email")
     private String email;
 
@@ -31,3 +31,4 @@ public class ClientRequest{
     @JsonProperty("satisfaction_history")
     private String satisfactionHistory;
 }
+

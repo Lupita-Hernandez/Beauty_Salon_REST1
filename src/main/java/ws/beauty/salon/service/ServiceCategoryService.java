@@ -1,45 +1,26 @@
 package ws.beauty.salon.service;
 
 import java.util.List;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+
 import org.springframework.stereotype.Service;
+
 import jakarta.transaction.Transactional;
-import ws.beauty.salon.model.ServiceCategory;
-import ws.beauty.salon.repository.ServiceCategoryRepository;
-@SuppressWarnings("null")
+import ws.beauty.salon.dto.ServiceCategoryRequest;
+import ws.beauty.salon.dto.ServiceCategoryResponse;
+
 @Service
 @Transactional
-public class ServiceCategoryService {
+public interface ServiceCategoryService {
 
-    @Autowired
-    private ServiceCategoryRepository repository;
+    List<ServiceCategoryResponse> findAll();
+    List<ServiceCategoryResponse> findAll(int page, int pageSize);
 
-    public List<ServiceCategory> getAll() {
-        return repository.findAll();
-    }
+    ServiceCategoryResponse findById(Integer id);
 
-    public List<ServiceCategory> getAll(int page, int pageSize) {
-        PageRequest pageRequest = PageRequest.of(page, pageSize);
-        Page<ServiceCategory> categories = repository.findAll(pageRequest);
-        return categories.getContent();
-    }
+    ServiceCategoryResponse create(ServiceCategoryRequest request);
+    ServiceCategoryResponse update(Integer id, ServiceCategoryRequest request);
+    void delete(Integer id);
 
-    public ServiceCategory getById(Integer idCategory) {
-        return repository.findById(idCategory).orElse(null);
-    }
-
-    public ServiceCategory save(ServiceCategory category) {
-        return repository.save(category);
-    }
-
-    public void delete(Integer idCategory) {
-        repository.deleteById(idCategory);
-    }
-
-    public List<ServiceCategory> getByCategoryName(String categoryName) {
-        return repository.findByCategoryNameContainingIgnoreCase(categoryName);
-    }
+    ServiceCategoryResponse findByName(String name);
+    List<ServiceCategoryResponse> searchByName(String keyword);
 }
-

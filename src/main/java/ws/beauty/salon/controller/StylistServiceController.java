@@ -1,69 +1,66 @@
 package ws.beauty.salon.controller;
 
+import java.net.URI;
+import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import ws.beauty.salon.dto.StylistServiceRequest;
+import ws.beauty.salon.dto.StylistServiceDTO;
 import ws.beauty.salon.dto.StylistServiceResponse;
 import ws.beauty.salon.service.StylistServiceService;
 
-import java.util.List;
-
 @RestController
-@RequestMapping("/api/v1/stylist-services")
-@Tag(name = "Stylist Services", description = "Manage relations between stylists and services")
+@RequestMapping("/api/stylist-services")
 @RequiredArgsConstructor
+@Tag(name = "Stylist Services", description = "Manage relations between stylists and services") 
 public class StylistServiceController {
-
     private final StylistServiceService service;
 
-    @Operation(summary = "Get all stylist-service relations")
-    @ApiResponse(responseCode = "200", description = "List of relations found",
-            content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = StylistServiceResponse.class))))
     @GetMapping
-    public List<StylistServiceResponse> getAll() {
+    @Operation(summary = "Get all stylist-service relationships")
+    @ApiResponse(responseCode = "200", description = "List of stylist-service associations.",
+            content = @Content(mediaType = "application/json",
+                    array = @ArraySchema(schema = @Schema(implementation = StylistServiceResponse.class))))
+    public List<StylistServiceResponse> findAll() {
+        // Devuelve una lista estilistas y servicios
         return service.findAll();
     }
 
-    @Operation(summary = "Get relation by ID")
-    @ApiResponse(responseCode = "200", description = "Relation found",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = StylistServiceResponse.class)))
-    @GetMapping("/{id}")
-    public StylistServiceResponse getById(@PathVariable Integer id) {
-        return service.findById(id);
+    @GetMapping(value = "/pagination", params = {"page", "pageSize"})
+    @Operation(summary = "Get all stylist-service relationships with pagination")
+    public List<StylistServiceResponse> findAll(@RequestParam int page, @RequestParam int pageSize) {
+        return service.findAll(page, pageSize);
     }
 
-    @Operation(summary = "Get all services for a given stylist")
-    @GetMapping("/stylist/{stylistId}")
-    public List<StylistServiceResponse> getByStylist(@PathVariable Integer stylistId) {
-        return service.findByStylist(stylistId);
+    @GetMapping("/{stylistId}/{serviceId}/{appointmentId}")
+    @Operation(summary = "Get stylist-service relationship by IDs")
+    public StylistServiceResponse findById(@PathVariable Integer stylistId, @PathVariable Integer serviceId, @PathVariable Integer appointmentId ) {
+        // Busca una relación específica entre un estilista y un servicio
+        return service.findById(stylistId, serviceId, appointmentId);
     }
 
-    @Operation(summary = "Get all stylists for a given service")
-    @GetMapping("/service/{serviceId}")
-    public List<StylistServiceResponse> getByService(@PathVariable Integer serviceId) {
-        return service.findByService(serviceId);
-    }
-
-    @Operation(summary = "Create a new stylist-service relation")
     @PostMapping
-    public ResponseEntity<StylistServiceResponse> create(@RequestBody StylistServiceRequest request) {
-        StylistServiceResponse saved = service.create(request);
-        return new ResponseEntity<>(saved, HttpStatus.CREATED);
-    }
-
-    @Operation(summary = "Delete a stylist-service relation")
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Integer id) {
-        service.delete(id);
-    }
+    @Operation(summary = "Create new stylist-service relationship")
+    public ResponseEntity<StylistServiceResponse> create(@Valid @RequestBody StylistServiceDTO req) {
+        // Crea una nueva relación entre un estilista y un servicio
+        StylistServiceResponse created = service.create(req);
+        return ResponseEntity
+                .created(URI.create("/api/v1/stylist-service/" + created.getStylistId() + "/" + created.getServiceId()))
+                .body(created);
+    } 
 }
 
